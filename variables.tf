@@ -122,10 +122,9 @@ variable "request_validators" {
 # Create an authorizer: https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/api_gateway_authorizer
 variable "authorizers" {
   type = object({
-    create_custom = optional(map(object({
-      name        = optional(string, "Authorization"),
-      secret_name = optional(string, "common/api-bearer-tokens")
-    })), {}),
+    # REMOVED: kept only so that callers still passing it get an error instead
+    # of having their authorizer silently dropped. Use 'custom' instead
+    create_custom = optional(any, null),
 
     custom = optional(map(object({
       name                   = optional(string, "Authorization"),
@@ -148,6 +147,11 @@ variable "authorizers" {
   })
 
   default = {}
+
+  validation {
+    condition     = var.authorizers.create_custom == null
+    error_message = "authorizers.create_custom has been removed. Deploy the authorizer Lambda separately and attach it with authorizers.custom"
+  }
 
   validation {
     condition     = alltrue([for this_authorizer in values(var.authorizers.custom) : contains(["token", "request"], this_authorizer.authorizer_type)])
