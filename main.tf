@@ -249,31 +249,7 @@ module "api_keys" {
   tags              = local.tags
 }
 
-module "authorizer" {
-  for_each = var.authorizers.create_custom
-
-  source  = "guidion-digital/helper-api-authorizer/aws"
-  version = "0.0.1"
-
-  name        = each.key
-  secret_name = each.value.secret_name
-  tags        = local.tags
-}
-
 locals {
-  created_custom_authorizers = { for this_authorizer, these_configs in module.authorizer : this_authorizer => {
-    "name"                         = "Authorization",
-    "type"                         = "apiKey",
-    "in"                           = "header",
-    "x-amazon-apigateway-authtype" = "custom",
-    "x-amazon-apigateway-authorizer" = {
-      "type"                         = "token"
-      "authorizerUri"                = these_configs.lambda_invoke_arn,
-      "authorizerResultTtlInSeconds" = "300"
-    }
-    }
-  }
-
   custom_authorizers = { for this_authorizer, these_configs in var.authorizers.custom : this_authorizer => {
     "name"                         = these_configs.name,
     "type"                         = these_configs.type,
@@ -308,7 +284,7 @@ locals {
     }
   } : {}
 
-  securitySchemes = merge(local.created_custom_authorizers, local.custom_authorizers, local.cognito_authorizers, local.api_key)
+  securitySchemes = merge(local.custom_authorizers, local.cognito_authorizers, local.api_key)
   components = {
     securitySchemes = local.securitySchemes
   }
